@@ -25,6 +25,9 @@ gem 'redis-actionpack', '~> 5.0'
 gem 'sentry-ruby', '~> 7.1'
 gem 'sentry-rails', '~> 7.1'
 gem 'rack-cors', '~> 3.0'
+# No locked gem requires psych any more (rdoc 8 dropped it); without this line the app would load the older psych
+# that ships with Ruby 3.3.6. The patched floor is enforced by spec/config/gemfile_lock_spec.rb.
+gem 'psych', '~> 5.5', '>= 5.5.4'
 
 group :development do
   gem 'brakeman', '7.0.2'
@@ -49,7 +52,7 @@ end
 
 group :test do
   gem 'rspec', '~> 3.10'
-  gem 'simplecov', '0.22.0', require: false
+  gem 'simplecov', '1.3.3', require: false
   gem 'rswag-specs'
   gem 'webmock', '~> 3.32'
   gem 'shoulda-matchers'

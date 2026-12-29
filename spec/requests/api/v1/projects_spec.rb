@@ -20,6 +20,8 @@ RSpec.describe 'API V1 Projects', type: :request do
 
   path '/api/v1/projects' do
     get 'Lists all projects for user' do
+      description "#{Schemas::Tasks::CREATION_ORDER_DESCRIPTION} This holds for the tasks inside every project, " \
+                  'with and without `task_status`. The order of projects is unchanged.'
       tags 'Projects'
       consumes 'application/json'
       produces 'application/json'
@@ -118,6 +120,7 @@ RSpec.describe 'API V1 Projects', type: :request do
     let(:id) { existing_project.id }
 
     get 'Retrieves a project' do
+      description Schemas::Tasks::CREATION_ORDER_DESCRIPTION
       tags 'Projects'
       consumes 'application/json'
       produces 'application/json'
@@ -227,6 +230,63 @@ RSpec.describe 'API V1 Projects', type: :request do
           expect(Task.exists?(task.id)).to be(true)
         end
       end
+    end
+  end
+
+  describe 'task order inside projects (t678)' do
+    let(:headers) { { 'Authorization' => "Bearer #{create(:oauth_access_token, resource_owner_id: user.id).plaintext_token}" } }
+    let(:t0) { Time.zone.parse('2026-01-01 10:00:00') }
+
+    # Inserted newest first and edited afterwards, so neither insert order nor update order is creation order.
+    def edited_project_tasks(project, status: 'not_started')
+      newest = create(:task, project: project, status: status, created_at: t0 + 2.minutes)
+      oldest = create(:task, project: project, status: status, created_at: t0)
+      middle = create(:task, project: project, status: status, created_at: t0 + 1.minute)
+      oldest.update!(status: 'completed')
+      middle.update!(name: 'Renamed task', description: 'A new description of the task')
+      [ oldest.id, middle.id, newest.id ]
+    end
+
+    def body_of(path)
+      get path, headers: headers
+      expect(response).to have_http_status(:ok)
+      json_response['data']
+    end
+
+    def task_ids_by_project(path)
+      body_of(path).to_h { |project| [ project['id'], project['tasks'].pluck('id') ] }
+    end
+
+    it 'shows the edited tasks of a single project oldest first, as its task list does' do
+      project = create(:project, user: user)
+      creation_order = edited_project_tasks(project)
+
+      expect(body_of("/api/v1/projects/#{project.id}")['tasks'].pluck('id')).to eq(creation_order)
+      expect(body_of("/api/v1/projects/#{project.id}/tasks").pluck('id')).to eq(creation_order)
+    end
+
+    it 'shows every project\'s tasks oldest first in the project list, also on a cached read' do
+      first_project = create(:project, user: user)
+      second_project = create(:project, user: user)
+      expected = {
+        first_project.id => edited_project_tasks(first_project),
+        second_project.id => edited_project_tasks(second_project)
+      }
+
+      expect(task_ids_by_project('/api/v1/projects')).to eq(expected)
+      expect(task_ids_by_project('/api/v1/projects')).to eq(expected)
+    end
+
+    it 'shows only the matching tasks, oldest first, in the project list filtered by a task status' do
+      mixed_project = create(:project, user: user)
+      newest = create(:task, :completed, project: mixed_project, created_at: t0 + 3.minutes)
+      create(:task, project: mixed_project, created_at: t0)
+      middle = create(:task, :completed, project: mixed_project, created_at: t0 + 1.minute)
+      create(:task, :in_progress, project: mixed_project, created_at: t0 + 2.minutes)
+      middle.update!(name: 'Renamed task', description: 'A new description of the task')
+      create(:task, project: create(:project, user: user))
+
+      expect(task_ids_by_project('/api/v1/projects?task_status=completed')).to eq(mixed_project.id => [ middle.id, newest.id ])
     end
   end
 end

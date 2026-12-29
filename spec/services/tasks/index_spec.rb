@@ -96,6 +96,17 @@ RSpec.describe Tasks::Index do
       expect(second_key).not_to eq(first_key)
     end
 
+    it 'versions the cache key as v2' do
+      expect(cache_key).to end_with(':v2')
+    end
+
+    it 'never reads an entry cached under v1' do
+      stale_key = [ 'tasks', project.id, service.send(:tasks_signature), 'v1' ].join(':')
+      Rails.cache.write(stale_key, [ :stale ])
+
+      expect(service.call.tasks.to_a).to eq(project.tasks.in_creation_order.to_a)
+    end
+
     it 'invalidates cache when a task is removed' do
       service1 = described_class.new(user, project)
 

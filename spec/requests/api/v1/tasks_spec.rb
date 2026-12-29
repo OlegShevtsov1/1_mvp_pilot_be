@@ -26,6 +26,7 @@ RSpec.describe 'API V1 Tasks', type: :request do
     let(:project_id) { project.id }
 
     get 'Lists all tasks for a project' do
+      description Schemas::Tasks::CREATION_ORDER_DESCRIPTION
       tags 'Tasks'
       consumes 'application/json'
       produces 'application/json'
@@ -257,6 +258,98 @@ RSpec.describe 'API V1 Tasks', type: :request do
 
         it_behaves_like 'a not found request'
       end
+    end
+  end
+
+  describe 'task order (t678)' do
+    let(:headers) { { 'Authorization' => "Bearer #{create(:oauth_access_token, resource_owner_id: user.id).plaintext_token}" } }
+    let(:t0) { Time.zone.parse('2026-01-01 10:00:00') }
+    let(:tasks_path) { "/api/v1/projects/#{project.id}/tasks" }
+
+    def listed_ids(path = tasks_path)
+      get path, headers: headers
+      expect(response).to have_http_status(:ok)
+      json_response['data'].pluck('id')
+    end
+
+    def update_task(task, attributes)
+      put "#{tasks_path}/#{task.id}", headers: headers, params: { task: attributes }, as: :json
+    end
+
+    context 'with three tasks created one after another' do
+      let!(:newest) { create(:task, project: project, created_at: t0 + 2.minutes) }
+      let!(:oldest) { create(:task, project: project, created_at: t0) }
+      let!(:middle) { create(:task, project: project, created_at: t0 + 1.minute) }
+      let(:creation_order) { [ oldest.id, middle.id, newest.id ] }
+
+      it 'lists them from the first created to the last created' do
+        expect(listed_ids).to eq(creation_order)
+      end
+
+      it 'keeps the order after a status edit and a name and description edit, also on a cached read' do
+        expect(listed_ids).to eq(creation_order)
+
+        update_task(oldest, status: 'completed')
+        expect(response).to have_http_status(:ok)
+        update_task(middle, name: 'Renamed task', description: 'A new description of the task')
+        expect(response).to have_http_status(:ok)
+
+        expect(listed_ids).to eq(creation_order)
+        expect(listed_ids).to eq(creation_order)
+      end
+
+      it 'refuses an unknown status, names the allowed ones and keeps the order' do
+        update_task(middle, status: 'archived')
+
+        expect(response).to have_http_status(422)
+        expect(json_response['errors']).to include(allowed_statuses_error)
+        expect(listed_ids).to eq(creation_order)
+      end
+
+      it 'keeps the first and the third task in order when the middle one is deleted' do
+        delete "#{tasks_path}/#{middle.id}", headers: headers
+        expect(response).to have_http_status(:no_content)
+
+        expect(listed_ids).to eq([ oldest.id, newest.id ])
+      end
+    end
+
+    context 'with two tasks created at the same moment' do
+      let!(:later) { create(:task, project: project, created_at: t0 + 1.minute) }
+      let!(:tie_low) { create(:task, project: project, created_at: t0) }
+      let!(:tie_high) { create(:task, project: project, created_at: t0) }
+      let!(:earlier) { create(:task, project: project, created_at: t0 - 1.minute) }
+
+      before { tie_low.update!(name: 'Edited tied task') }
+
+      it 'lists them in the order they were recorded on every read' do
+        3.times { expect(listed_ids).to eq([ earlier.id, tie_low.id, tie_high.id, later.id ]) }
+      end
+    end
+
+    it 'answers an empty list for a project without tasks' do
+      expect(listed_ids).to eq([])
+    end
+
+    it "reveals neither the tasks nor their order of another user's project" do
+      foreign_project = create(:project, user: create(:user))
+      create_list(:task, 2, project: foreign_project)
+
+      get "/api/v1/projects/#{foreign_project.id}/tasks", headers: headers
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eq('error' => 'Not Found')
+    end
+
+    it 'lists a new task after the existing ones, which keep their order' do
+      second = create(:task, project: project, created_at: t0 + 1.minute)
+      first = create(:task, project: project, created_at: t0)
+
+      post tasks_path, headers: headers, params: { task: { name: 'Third task', description: 'Added last' } }, as: :json
+      expect(response).to have_http_status(:created)
+      created_id = json_response.dig('data', 'id')
+
+      expect(listed_ids).to eq([ first.id, second.id, created_id ])
     end
   end
 end

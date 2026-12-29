@@ -22,6 +22,30 @@ its entry under `[Unreleased]` (checked by `changelog-check`); a release moves t
 
 ### Security
 
+## [0.6.0] - 2026-12-29
+
+### Added
+
+- `bin/release` (`prep`, `ship`, `rollback`), from the sdlc v0.11.0 template, runs the release chain as one script
+  for the sdlc supervisor: release-prep PR, release PR into `main`, tag, mirror publish, Kamal Deploy on the active
+  prod target, smoke and e2e against prod, publishing the Release, and an automatic rollback on red to the
+  release prod served before; `--dry-run` prints every write and runs none (PILOT-623).
+
+### Changed
+
+- The task list of a project, a single project and the project list return a project's tasks in creation order,
+  oldest first (tasks created at the same moment in the order they were recorded); an edit no longer moves a task,
+  and the API description says so (PILOT-678).
+
+### Security
+
+- Bump the gems with security advisories to the nearest patched versions: puma 7.2.4, rack 3.1.24, nokogiri 1.19.8,
+  websocket-driver 0.9.2 and websocket-extensions 0.2.0 (GHSA-pf93-24xc-xgxc, Critical), addressable 2.10.0,
+  bootsnap 1.27.1, crass 1.0.10, jwt 3.3.1, msgpack 1.8.7, net-ssh 7.3.10, psych 5.5.4, rdoc 8.2.0 and, for tests only,
+  simplecov 1.3.3. `psych` is now named in the Gemfile, because no other gem requires it any more (PILOT-676).
+- Bump kamal to 2.13.0 (GHSA-4php-9m4f-pxp7, High). It deploys only through kamal-proxy 0.10.5 or later, so a host whose
+  proxy is older refuses the deploy until the proxy is updated (PILOT-676).
+
 ## [0.5.3] - 2026-11-05
 
 ### Fixed

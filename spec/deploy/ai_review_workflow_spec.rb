@@ -113,6 +113,11 @@ RSpec.describe 'AI PR review (decision 32)' do
         .to include('feature/PILOT-<n>-<slug>', 'hotfix/PILOT-<n>-<slug>', 'archon/task-factory-<n>')
     end
 
+    it 'accepts both card numbers bin/pr-conventions-check accepts in a title' do
+      expect(review.fetch('with').fetch('prompt').squish)
+        .to include('title "PILOT-<n>: <card title>" or "PILOT-<n>-<m>: <card title>" (card <m> grown from card <n>)')
+    end
+
     it 'blocks the merge from the structured summary, also when the review step failed' do
       expect(gate).to be_present
       expect(steps.index(gate)).to be > steps.index(review)

@@ -3,13 +3,15 @@
 # pr-conventions-check workflow runs it on every pull request into main or develop.
 #   1. The head branch is feature/PILOT-<n>-<slug> or hotfix/PILOT-<n>-<slug>, the factory's
 #      archon/task-factory-*, or develop when the base is main (the release PR).
-#   2. The title, which becomes the squash subject, is PILOT-<n>: <card title>.
+#   2. The title, which becomes the squash subject, is PILOT-<n>: <card title>, or PILOT-<n>-<m>: <card title> for
+#      work grown from card PILOT-<n>.
 #   3. The body, which becomes the squash body, has exactly one line starting with Type:, and its value
 #      is feat, fix, chore, docs, refactor, test or ci.
 #   4. A release PR, titled PILOT-<n>: Release vX.Y.Z, has a "## Changelog" heading in the body followed by
 #      the CHANGELOG.md section [X.Y.Z] verbatim, as scripts/release-notes.sh prints it; other titles skip it.
 #      The section ends at the next "## " heading or the Type: line.
 #   5. A release PR or release-prep PR is titled with the release's own card, never PILOT-0 (decision 91).
+# PILOT2-<n>, a card of the second PILOT board, is accepted wherever PILOT-<n> is.
 # Env: HEAD_REF, BASE_REF, PR_TITLE, PR_BODY, CHANGELOG_FILE (optional, default CHANGELOG.md of this repository).
 # Exit 0: every condition holds. Exit 1: at least one failed; each failure is printed. Exit 2: usage error.
 set -uo pipefail
@@ -25,20 +27,22 @@ if [[ -z "${head_ref}" || -z "${base_ref}" ]]; then
   exit 2
 fi
 
+# A card's <n> or <n>-<m>, as the harness's card-number library parses it.
+card_number='([0-9]+|[1-9][0-9]*-[1-9][0-9]*)'
 failed=0
 fail() {
   echo "::error::condition $1 failed: $2"
   failed=1
 }
 
-if ! [[ "${head_ref}" =~ ^(feature|hotfix)/PILOT-[0-9]+-[a-z0-9-]+$ ||
+if ! [[ "${head_ref}" =~ ^(feature|hotfix)/PILOT2?-[0-9]+-[a-z0-9-]+$ ||
   "${head_ref}" =~ ^archon/task-factory-.+$ ||
   ( "${head_ref}" == develop && "${base_ref}" == main ) ]]; then
   fail 1 "branch '${head_ref}' into '${base_ref}' is not one of feature/PILOT-<n>-<slug>, hotfix/PILOT-<n>-<slug>, archon/task-factory-*, develop (into main)"
 fi
 
-if ! [[ "${title}" =~ ^PILOT-[0-9]+:\ .+$ ]]; then
-  fail 2 "title '${title}' is not PILOT-<n>: <card title>"
+if ! [[ "${title}" =~ ^PILOT2?-${card_number}:\ .+$ ]]; then
+  fail 2 "title '${title}' is not PILOT-<n>: <card title> or PILOT-<n>-<m>: <card title>"
 fi
 
 # GitHub sends edited bodies with CRLF line ends.
@@ -54,8 +58,8 @@ else
     fail 3 "the Type: line '${type_line}' has an invalid value, expected one of feat, fix, chore, docs, refactor, test, ci"
 fi
 
-if [[ "${title}" =~ ^PILOT-[0-9]+:\ Release\ v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
-  version=${BASH_REMATCH[1]}
+if [[ "${title}" =~ ^PILOT2?-${card_number}:\ Release\ v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+  version=${BASH_REMATCH[2]}
   if ! notes=$("${notes_script}" "${version}" "${changelog}" 2> /dev/null) || [[ -z "${notes}" ]]; then
     fail 4 "CHANGELOG.md has no non-empty section [${version}] for the release PR '${title}'"
   elif ! grep -q '^## Changelog[[:space:]]*$' <<< "${body}"; then
@@ -76,7 +80,7 @@ if [[ "${title}" =~ ^PILOT-[0-9]+:\ Release\ v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
   fi
 fi
 
-no_card_release="^PILOT-0[0-9]*: Release "
+no_card_release="^PILOT2?-0[0-9]*: Release "
 if [[ "${title}" =~ ${no_card_release} ]]; then
   fail 5 "a release PR is titled PILOT-<n>: Release vX.Y.Z (release-prep: PILOT-<n>: Release X.Y.Z changelog) with the release's own card, never PILOT-0 (decision 91: every release has its own card; PILOT-0 is only for card-less chores)"
 fi

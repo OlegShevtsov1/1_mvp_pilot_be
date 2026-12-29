@@ -31,7 +31,7 @@ module Tasks
     end
 
     def fetch_tasks
-      @project.tasks.includes(:project).all
+      @project.tasks.in_creation_order.includes(:project)
     end
 
     def cache_key
@@ -53,8 +53,10 @@ module Tasks
       "stats:count=#{count}:updated=#{latest_update}"
     end
 
+    # Bump when the shape or order of the cached list changes, so entries written by older code are never read
+    # (ADR-0002).
     def version_signature
-      'v1'
+      'v2'
     end
   end
 end
