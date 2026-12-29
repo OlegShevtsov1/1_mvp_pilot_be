@@ -186,7 +186,14 @@ RSpec.describe Projects::Index do
 
     it 'includes version in cache key for easy cache invalidation' do
       key = service.send(:cache_key)
-      expect(key).to include('v1')
+      expect(key).to end_with(':v2')
+    end
+
+    it 'never reads an entry cached under v1' do
+      stale_key = [ 'projects', user.id, service.send(:projects_signature), 'v1' ].join(':')
+      Rails.cache.write(stale_key, [ :stale ])
+
+      expect(service.call.projects).to match_array(user.projects)
     end
   end
 end

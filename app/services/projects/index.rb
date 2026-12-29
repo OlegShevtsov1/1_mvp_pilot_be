@@ -72,8 +72,10 @@ module Projects
       "filter:#{@params[:task_status]}" if @params[:task_status].present?
     end
 
+    # Bump when the shape or order of the cached list changes, so entries written by older code are never read
+    # (ADR-0002).
     def version_signature
-      'v1'
+      'v2'
     end
   end
 end

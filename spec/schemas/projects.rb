@@ -11,7 +11,7 @@ module Schemas
         user_id: { type: :integer },
         created_at: { type: :string, format: :date_time },
         updated_at: { type: :string, format: :date_time },
-        tasks: { type: :array, items: Schemas::Tasks::TASK_SCHEMA }
+        tasks: { type: :array, description: Schemas::Tasks::CREATION_ORDER_DESCRIPTION, items: Schemas::Tasks::TASK_SCHEMA }
       },
       required: %w[id name description tasks]
     }.freeze

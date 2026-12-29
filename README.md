@@ -672,6 +672,63 @@ documents unchanged for 30 days); `Release` runs it without `--runs`. Seven days
 escaped defects: GlitchTip issues first seen in those 7 days. Rollbacks from a console are not
 visible to it.
 
+### Automated release (`bin/release`)
+
+`bin/release` runs the release flow above as one script, so the sdlc supervisor (policy rule `release`) can
+release once every task of a feature passed QA on dev; the manual steps stay valid. Every write goes through it,
+and `--dry-run` prints each one as `dry run: <command>` and runs only the read-only checks.
+
+- `RELEASE_CARD=PILOT-<n>[-<m>] bin/release prep`: the version is `scripts/next-version.sh origin/develop`, never typed.
+  It moves the `[Unreleased]` entries into `## [X.Y.Z] - <today>` on `feature/PILOT-<n>-release-X-Y-Z` and opens
+  the release-prep PR `PILOT-<n>: Release X.Y.Z changelog` (`Type: docs`) into `develop`; it does not merge it.
+- `bin/release ship vX.Y.Z`, once that PR is merged: checks that `develop` is the release-prep commit `<D>`, that
+  `scripts/next-version.sh` gives `X.Y.Z`, that `RUNS_ON` pins a runner image (below) and that the commit prod
+  reports on `/health` has a release tag, the rollback target; then
+  `bin/wait-dev-deploy <D>` → release PR `PILOT-<n>: Release vX.Y.Z` into `main` (checks green, merged with a
+  merge commit and `--match-head-commit <D>`) → annotated tag `vX.Y.Z` on `<D>` and its green `Release` run →
+  the mirror publish → `Kamal Deploy` on the mirror and its `release-watch` → smoke: `/health` reports `release`
+  `<D>` → e2e: `SMOKE_READ_ONLY=1 bin/swagger_smoke` against prod → the draft Release is published. Prints
+  `shipped: vX.Y.Z <D>`. `ship` itself merges the release PR and pushes the tag (Release flow steps 2–3), so
+  running it without `--dry-run` is the operator's merge and release decision, whoever starts it.
+- `bin/release rollback vX.Y.Z`: `Kamal Manage` rollback to that tag's commit, proven by `/health`. Nothing is
+  deleted and no migration runs backwards.
+
+A red `Kamal Deploy` run (or a failed dispatch of it), smoke or e2e prints
+`red: vX.Y.Z <D> <release-watch|smoke|e2e> <url>` and rolls back to the release prod
+served when `ship` started, not to the previous tag, which may never have been deployed. When the release adds, since
+that release, a migration under `db/migrate/` that the previous code cannot run on (a contract step of
+`.claude/rules/migrations.md`: removing, renaming or retyping a column or table, also inside `change_table`, raw
+SQL `DROP`/`RENAME`/`ALTER COLUMN` in a migration that calls `execute`, or `IrreversibleMigration`), it prints
+`no auto-rollback: irreversible migration <files>` and rolls nothing back: a person decides.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | done (`prep: PILOT-<n> X.Y.Z #<pr>`, `shipped: vX.Y.Z <D>`, `rolled back: vX.Y.Z <sha>`) |
+| 1 | a precondition or a step before the prod deploy failed; prod untouched |
+| 3 | red after the deploy; rolled back to the release prod served before and `/health` proves it |
+| 4 | red after the deploy and an irreversible migration: nothing rolled back, escalate |
+| 5 | red after the deploy and the rollback did not verify (or the release served before is not known: the first release, or `ship` resumed with prod already on it), or prod serves the release but publishing its draft Release failed: escalate, never deploy again |
+| 64 | usage |
+
+Configuration for this repository (environment of the run, nothing in code):
+
+- `RELEASE_MIRROR_REPO=OlegShevtsov1/1_mvp_pilot_be`, always: prod deploys only from the public mirror ("Prod from
+  the mirror" above). With it the tag is published on the mirror by `PUBLISH_MIRROR` (default
+  `~/projects/mvp/1_mvp_sdlc/scripts/publish-mirror.sh`, a dry run first), and `Kamal Deploy` / `Kamal Manage` are
+  dispatched on the mirror (`-f source_sha=<D>` for the deploy) with the mirror owner's token
+  (`gh auth token -u OlegShevtsov1`). Unset, the script would deploy from this repository, which decision 43
+  rules out. The sdlc supervisor runs it this way (`mirror_owner OlegShevtsov1`).
+- `PROD_ACTIVE_TARGET` = `aws` or `srv`, passed as `-f target=` (both Kamal workflows take it). Default: detected
+  from public DNS by `deploy/prod_active_target.sh`, the check Kamal Deploy runs: the zone and `app.<zone>`
+  resolve to the addresses of `dev.<zone>` → `srv`, to addresses disjoint from them → `aws`; anything in between,
+  or a name that does not resolve, is refused. Run it outside the VPN, or set it.
+- `RUNS_ON`: `ship` refuses before any write unless the repository variable `RUNS_ON` of the deploy repository
+  (the mirror, with `RELEASE_MIRROR_REPO`) is set and is not `*latest*`. It is pinned to `ubuntu-24.04` on the
+  mirror; this repository's own self-hosted CI uses `self-hosted`. Setting it to `ubuntu-latest` or unsetting it
+  stops `bin/release ship`.
+- `RELEASE_CHECKS_TIMEOUT` (seconds for the release PR checks, default 1200), `RELEASE_POLL_INTERVAL` (seconds
+  between polls, default 30).
+
 ## CI
 
 Three GitHub Actions workflows run the checks: `Rails Tests` on pull requests into `main` and
@@ -695,7 +752,7 @@ on every push to `main` that the commit came from a merged pull request and aler
 `pr-conventions-check` runs on every pull request into `main` or `develop`
 (`bin/pr-conventions-check`): the head branch is `feature/PILOT-<n>-<slug>`,
 `hotfix/PILOT-<n>-<slug>`, the factory's `archon/task-factory-*`, or `develop` into `main`
-(condition 1); the title is `PILOT-<n>: <card title>` (condition 2); the body has exactly one line
+(condition 1); the title is `PILOT-<n>: <card title>`, or `PILOT-<n>-<m>: <card title>` for work grown from a card (condition 2); the body has exactly one line
 starting with `Type:`, with one of `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`
 (condition 3); a release PR titled `PILOT-<n>: Release vX.Y.Z` has a `## Changelog` section that is
 the CHANGELOG.md section `[X.Y.Z]` verbatim (condition 4, decision 64); a release or release-prep PR

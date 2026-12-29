@@ -1,0 +1,35 @@
+{
+  "history": [
+    {
+      "at": "2026-12-28T17:46:34Z",
+      "evidence": "feature-start:6b32a071adb1d6485e4801c9",
+      "stage": "idea"
+    },
+    {
+      "at": "2026-12-28T18:29:42Z",
+      "evidence": "sdlc-gate:prd:3898f47",
+      "stage": "prd"
+    },
+    {
+      "at": "2026-12-28T18:53:00Z",
+      "evidence": "sdlc-gate:architecture:7f38c1c",
+      "stage": "architecture"
+    },
+    {
+      "at": "2026-12-28T19:06:51Z",
+      "evidence": "sdlc-gate:contracts:37a4dd1",
+      "stage": "contracts"
+    },
+    {
+      "at": "2026-12-28T19:12:08Z",
+      "evidence": "sdlc-gate:tasks:1a9c9e2",
+      "stage": "tasks"
+    }
+  ],
+  "schema_version": 1,
+  "slug": "t678",
+  "stage": "tasks",
+  "trello_card_id": "6b32a071adb1d6485e4801c9",
+  "trello_card_id_short": 678,
+  "trello_card_title": "t678: Project tasks always in creation order"
+}

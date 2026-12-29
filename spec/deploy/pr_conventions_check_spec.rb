@@ -19,6 +19,11 @@ RSpec.describe 'bin/pr-conventions-check' do
 
   {
     'a hotfix into main' => { 'HEAD_REF' => 'hotfix/PILOT-7-token-expiry', 'BASE_REF' => 'main' },
+    'work grown from a card, PILOT-<n>-<m>' => {
+      'HEAD_REF' => 'feature/PILOT-12-3-fix-login', 'PR_TITLE' => 'PILOT-12-3: Fix login'
+    },
+    'a PILOT2 card' => { 'HEAD_REF' => 'feature/PILOT2-5-login-page', 'PR_TITLE' => 'PILOT2-5: Login page' },
+    'a PILOT2 hotfix into main' => { 'HEAD_REF' => 'hotfix/PILOT2-5-token-expiry', 'BASE_REF' => 'main' },
     'the factory branch exception' => { 'HEAD_REF' => 'archon/task-factory-1792086449006', 'BASE_REF' => 'develop' },
     'the release PR from develop into main' => { 'HEAD_REF' => 'develop', 'BASE_REF' => 'main' }
   }.each do |label, env|
@@ -29,7 +34,8 @@ RSpec.describe 'bin/pr-conventions-check' do
 
   [
     [ 'wip-test', 'develop' ], [ 'feature/login', 'develop' ], [ 'feature/PILOT-12-Login_Page', 'develop' ],
-    [ 'bugfix/PILOT-12-x', 'develop' ], [ 'develop', 'develop' ]
+    [ 'bugfix/PILOT-12-x', 'develop' ], [ 'develop', 'develop' ],
+    [ 'feature/PILOT3-5-x', 'develop' ], [ 'feature/PILOT22-5-x', 'develop' ]
   ].each do |head, base|
     it "fails condition 1 for the branch #{head.inspect} into #{base}" do
       conventions('HEAD_REF' => head, 'BASE_REF' => base) do |output, status|
@@ -41,7 +47,8 @@ RSpec.describe 'bin/pr-conventions-check' do
     end
   end
 
-  [ 'Add login', 'PILOT-12 Add login', 'pilot-12: x', 'PILOT-12: ', '[PILOT-12]: x' ].each do |title|
+  [ 'Add login', 'PILOT-12 Add login', 'pilot-12: x', 'PILOT-12: ', '[PILOT-12]: x', 'PILOT3-5: x', 'PILOT25: x',
+    'PILOT-12-3-4: x', 'PILOT-12-03: x' ].each do |title|
     it "fails condition 2 for the title #{title.inspect}" do
       conventions('PR_TITLE' => title) do |output, status|
         expect(status.exitstatus).to eq(1)
@@ -55,7 +62,8 @@ RSpec.describe 'bin/pr-conventions-check' do
   [
     [ 'PILOT-0: Release v1.2.3', 'develop', 'main' ],
     [ 'PILOT-0: Release 1.2.3 changelog', 'archon/task-factory-1792086449006', 'develop' ],
-    [ 'PILOT-00: Release v1.2.3', 'develop', 'main' ]
+    [ 'PILOT-00: Release v1.2.3', 'develop', 'main' ],
+    [ 'PILOT2-0: Release v1.2.3', 'develop', 'main' ]
   ].each do |title, head, base|
     it "fails condition 5 for the release title #{title.inspect} into #{base}" do
       conventions('PR_TITLE' => title, 'HEAD_REF' => head, 'BASE_REF' => base) do |output, status|

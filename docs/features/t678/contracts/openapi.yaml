@@ -1,0 +1,193 @@
+# Contract delta for t678 (rules: .claude/rules/api.md). Derived from PRD.md, sad.md (§4, §6, ADR-0001 to ADR-0003).
+# It describes only the three operations whose documentation changes; every shape is today's, taken from
+# swagger/v1/swagger.json and spec/schemas/. The only change is description text: tasks come in creation order.
+# No field, operation, status code or required input is added, removed or renamed (PRD §6, AC-11).
+# All example values are placeholders.
+openapi: 3.1.0
+
+info:
+  title: t678 API delta - tasks in creation order
+  version: 0.1.0
+  description: |
+    Tasks of a project are served from the oldest to the newest by creation time; tasks created at the same moment
+    keep the order in which they were recorded (ADR-0001). The order applies to the task list of a project, to a
+    single project and to the project list, with or without the `task_status` filter. Nothing else changes.
+
+servers:
+  - url: http://localhost:3000
+    description: Local
+
+security:
+  - BearerAuth: []
+  - LegacyAccessToken: []
+    LegacyEmail: []
+
+paths:
+  /api/v1/projects:
+    get:
+      summary: Lists all projects for user
+      description: &order_text |
+        Tasks come in creation order, from the oldest to the newest; tasks created at the same moment keep the order
+        in which they were recorded. This holds for the tasks inside every project, with and without `task_status`
+        (AC-07, AC-08, AC-11). The order of projects is unchanged.
+      operationId: listProjects
+      tags: [Projects]
+      parameters:
+        - name: task_status
+          in: query
+          required: false
+          schema: { type: string, enum: [not_started, in_progress, completed] }
+      responses:
+        "200":
+          description: projects found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectList" }
+              examples:
+                ok:
+                  value:
+                    data:
+                      - id: 1
+                        name: Sample Project
+                        description: This is a sample project description that meets the minimum length requirement
+                        tasks:
+                          - { id: 10, name: First task, description: Created first, status: completed }
+                          - { id: 11, name: Second task, description: Created second, status: not_started }
+        "401":
+          description: unauthorized
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorText" }
+              examples:
+                unauthorized: { value: { error: Not Authorized } }
+  /api/v1/projects/{id}:
+    get:
+      summary: Retrieves a project
+      description: *order_text
+      operationId: getProject
+      tags: [Projects]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: project found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectResult" }
+              examples:
+                ok:
+                  value:
+                    data:
+                      id: 1
+                      name: Sample Project
+                      description: This is a sample project description that meets the minimum length requirement
+                      tasks:
+                        - { id: 10, name: First task, description: Created first, status: completed }
+                        - { id: 11, name: Second task, description: Created second, status: not_started }
+        "401":
+          description: unauthorized
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorText" }
+              examples:
+                unauthorized: { value: { error: Not Authorized } }
+        "404":
+          description: project not found (also another user's project; no tasks or order revealed, AC-04)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorText" }
+              examples:
+                not_found: { value: { error: Not Found } }
+  /api/v1/projects/{project_id}/tasks:
+    get:
+      summary: Lists all tasks for a project
+      description: *order_text
+      operationId: listTasks
+      tags: [Tasks]
+      parameters:
+        - { name: project_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: tasks found (an empty project answers an empty list, AC-03)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TaskList" }
+              examples:
+                ok:
+                  value:
+                    data:
+                      - { id: 10, name: First task, description: Created first, status: completed, project: { id: 1, name: Sample Project, description: This is a sample project description that meets the minimum length requirement } }
+                      - { id: 11, name: Second task, description: Created second, status: not_started, project: { id: 1, name: Sample Project, description: This is a sample project description that meets the minimum length requirement } }
+        "401":
+          description: unauthorized
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorText" }
+              examples:
+                unauthorized: { value: { error: Not Authorized } }
+        "404":
+          description: project not found (also another user's project, AC-04)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorText" }
+              examples:
+                not_found: { value: { error: Not Found } }
+
+components:
+  securitySchemes:
+    BearerAuth: { type: http, scheme: bearer }
+    LegacyAccessToken: { type: apiKey, in: header, name: X-User-Token }
+    LegacyEmail: { type: apiKey, in: header, name: X-User-Email }
+  schemas:
+    TaskStatus:
+      type: string
+      enum: [not_started, in_progress, completed]
+    ProjectBrief:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+    Task:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        status: { $ref: "#/components/schemas/TaskStatus" }
+        project: { $ref: "#/components/schemas/ProjectBrief" }
+    Project:
+      type: object
+      required: [id, name, description, tasks]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        user_id: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        tasks:
+          type: array
+          description: Tasks in creation order, from the oldest to the newest; tasks created at the same moment keep the order in which they were recorded.
+          items: { $ref: "#/components/schemas/Task" }
+    ProjectResult:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/Project" }
+    ProjectList:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Project" }
+    TaskList:
+      type: object
+      properties:
+        data:
+          type: array
+          description: Tasks in creation order, from the oldest to the newest.
+          items: { $ref: "#/components/schemas/Task" }
+    ErrorText:
+      type: object
+      properties:
+        error: { type: string }

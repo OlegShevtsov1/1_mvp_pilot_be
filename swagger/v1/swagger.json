@@ -27,6 +27,7 @@
     "/api/v1/projects": {
       "get": {
         "summary": "Lists all projects for user",
+        "description": "Tasks come in creation order, from the oldest to the newest; tasks created at the same moment keep the order in which they were recorded. This holds for the tasks inside every project, with and without `task_status`. The order of projects is unchanged.",
         "tags": [
           "Projects"
         ],
@@ -62,16 +63,16 @@
                 "example": {
                   "data": [
                     {
-                      "id": 3371,
+                      "id": 688,
                       "name": "Sample Project",
                       "description": "This is a sample project description that meets the minimum length requirement",
                       "user": {
-                        "id": 4718,
+                        "id": 599,
                         "email": "test1@example.com"
                       },
                       "tasks": [
                         {
-                          "id": 1602,
+                          "id": 449,
                           "name": "Sample Task",
                           "description": "This is a sample task description",
                           "status": "completed"
@@ -79,16 +80,16 @@
                       ]
                     },
                     {
-                      "id": 3372,
+                      "id": 689,
                       "name": "Sample Project",
                       "description": "This is a sample project description that meets the minimum length requirement",
                       "user": {
-                        "id": 4718,
+                        "id": 599,
                         "email": "test1@example.com"
                       },
                       "tasks": [
                         {
-                          "id": 1603,
+                          "id": 450,
                           "name": "Sample Task",
                           "description": "This is a sample task description",
                           "status": "not_started"
@@ -127,6 +128,7 @@
                           },
                           "tasks": {
                             "type": "array",
+                            "description": "Tasks come in creation order, from the oldest to the newest; tasks created at the same moment keep the order in which they were recorded.",
                             "items": {
                               "type": "object",
                               "properties": {
@@ -203,11 +205,11 @@
               "application/json": {
                 "example": {
                   "data": {
-                    "id": 3380,
+                    "id": 697,
                     "name": "Test Project",
                     "description": "This is a test description with at least 20 characters",
                     "user": {
-                      "id": 4724,
+                      "id": 605,
                       "email": "test7@example.com"
                     },
                     "tasks": []
@@ -241,6 +243,7 @@
                         },
                         "tasks": {
                           "type": "array",
+                          "description": "Tasks come in creation order, from the oldest to the newest; tasks created at the same moment keep the order in which they were recorded.",
                           "items": {
                             "type": "object",
                             "properties": {
@@ -340,6 +343,7 @@
       ],
       "get": {
         "summary": "Retrieves a project",
+        "description": "Tasks come in creation order, from the oldest to the newest; tasks created at the same moment keep the order in which they were recorded.",
         "tags": [
           "Projects"
         ],
@@ -359,11 +363,11 @@
               "application/json": {
                 "example": {
                   "data": {
-                    "id": 3381,
+                    "id": 698,
                     "name": "Sample Project",
                     "description": "This is a sample project description that meets the minimum length requirement",
                     "user": {
-                      "id": 4727,
+                      "id": 608,
                       "email": "test10@example.com"
                     },
                     "tasks": []
@@ -397,6 +401,7 @@
                         },
                         "tasks": {
                           "type": "array",
+                          "description": "Tasks come in creation order, from the oldest to the newest; tasks created at the same moment keep the order in which they were recorded.",
                           "items": {
                             "type": "object",
                             "properties": {
@@ -475,11 +480,11 @@
               "application/json": {
                 "example": {
                   "data": {
-                    "id": 3384,
+                    "id": 701,
                     "name": "Updated Project",
                     "description": "This is a sample project description that meets the minimum length requirement",
                     "user": {
-                      "id": 4732,
+                      "id": 613,
                       "email": "test15@example.com"
                     },
                     "tasks": []
@@ -513,6 +518,7 @@
                         },
                         "tasks": {
                           "type": "array",
+                          "description": "Tasks come in creation order, from the oldest to the newest; tasks created at the same moment keep the order in which they were recorded.",
                           "items": {
                             "type": "object",
                             "properties": {
@@ -847,6 +853,7 @@
       ],
       "get": {
         "summary": "Lists all tasks for a project",
+        "description": "Tasks come in creation order, from the oldest to the newest; tasks created at the same moment keep the order in which they were recorded.",
         "tags": [
           "Tasks"
         ],
@@ -867,36 +874,108 @@
                 "example": {
                   "data": [
                     {
-                      "id": 1612,
+                      "id": 472,
                       "name": "Sample Task",
                       "description": "This is a sample task description",
                       "status": "not_started",
                       "project": {
-                        "id": 3390,
+                        "id": 712,
                         "name": "Sample Project",
-                        "description": "This is a sample project description that meets the minimum length requirement"
+                        "description": "This is a sample project description that meets the minimum length requirement",
+                        "user": {
+                          "id": 653,
+                          "email": "test30@example.com"
+                        },
+                        "tasks": [
+                          {
+                            "id": 472,
+                            "name": "Sample Task",
+                            "description": "This is a sample task description",
+                            "status": "not_started"
+                          },
+                          {
+                            "id": 473,
+                            "name": "Sample Task",
+                            "description": "This is a sample task description",
+                            "status": "not_started"
+                          },
+                          {
+                            "id": 474,
+                            "name": "Sample Task",
+                            "description": "This is a sample task description",
+                            "status": "not_started"
+                          }
+                        ]
                       }
                     },
                     {
-                      "id": 1613,
+                      "id": 473,
                       "name": "Sample Task",
                       "description": "This is a sample task description",
                       "status": "not_started",
                       "project": {
-                        "id": 3390,
+                        "id": 712,
                         "name": "Sample Project",
-                        "description": "This is a sample project description that meets the minimum length requirement"
+                        "description": "This is a sample project description that meets the minimum length requirement",
+                        "user": {
+                          "id": 653,
+                          "email": "test30@example.com"
+                        },
+                        "tasks": [
+                          {
+                            "id": 472,
+                            "name": "Sample Task",
+                            "description": "This is a sample task description",
+                            "status": "not_started"
+                          },
+                          {
+                            "id": 473,
+                            "name": "Sample Task",
+                            "description": "This is a sample task description",
+                            "status": "not_started"
+                          },
+                          {
+                            "id": 474,
+                            "name": "Sample Task",
+                            "description": "This is a sample task description",
+                            "status": "not_started"
+                          }
+                        ]
                       }
                     },
                     {
-                      "id": 1614,
+                      "id": 474,
                       "name": "Sample Task",
                       "description": "This is a sample task description",
                       "status": "not_started",
                       "project": {
-                        "id": 3390,
+                        "id": 712,
                         "name": "Sample Project",
-                        "description": "This is a sample project description that meets the minimum length requirement"
+                        "description": "This is a sample project description that meets the minimum length requirement",
+                        "user": {
+                          "id": 653,
+                          "email": "test30@example.com"
+                        },
+                        "tasks": [
+                          {
+                            "id": 472,
+                            "name": "Sample Task",
+                            "description": "This is a sample task description",
+                            "status": "not_started"
+                          },
+                          {
+                            "id": 473,
+                            "name": "Sample Task",
+                            "description": "This is a sample task description",
+                            "status": "not_started"
+                          },
+                          {
+                            "id": 474,
+                            "name": "Sample Task",
+                            "description": "This is a sample task description",
+                            "status": "not_started"
+                          }
+                        ]
                       }
                     }
                   ]
@@ -906,6 +985,7 @@
                   "properties": {
                     "data": {
                       "type": "array",
+                      "description": "Tasks come in creation order, from the oldest to the newest; tasks created at the same moment keep the order in which they were recorded.",
                       "items": {
                         "type": "object",
                         "properties": {
@@ -976,14 +1056,26 @@
               "application/json": {
                 "example": {
                   "data": {
-                    "id": 1615,
+                    "id": 475,
                     "name": "Test Task",
                     "description": "This is a test task",
                     "status": "not_started",
                     "project": {
-                      "id": 3393,
+                      "id": 715,
                       "name": "Sample Project",
-                      "description": "This is a sample project description that meets the minimum length requirement"
+                      "description": "This is a sample project description that meets the minimum length requirement",
+                      "user": {
+                        "id": 658,
+                        "email": "test35@example.com"
+                      },
+                      "tasks": [
+                        {
+                          "id": 475,
+                          "name": "Test Task",
+                          "description": "This is a test task",
+                          "status": "not_started"
+                        }
+                      ]
                     }
                   }
                 },
@@ -1114,14 +1206,26 @@
               "application/json": {
                 "example": {
                   "data": {
-                    "id": 1616,
+                    "id": 476,
                     "name": "Sample Task",
                     "description": "This is a sample task description",
                     "status": "not_started",
                     "project": {
-                      "id": 3398,
+                      "id": 720,
                       "name": "Sample Project",
-                      "description": "This is a sample project description that meets the minimum length requirement"
+                      "description": "This is a sample project description that meets the minimum length requirement",
+                      "user": {
+                        "id": 664,
+                        "email": "test41@example.com"
+                      },
+                      "tasks": [
+                        {
+                          "id": 476,
+                          "name": "Sample Task",
+                          "description": "This is a sample task description",
+                          "status": "not_started"
+                        }
+                      ]
                     }
                   }
                 },
@@ -1197,14 +1301,26 @@
               "application/json": {
                 "example": {
                   "data": {
-                    "id": 1618,
+                    "id": 478,
                     "name": "Sample Task",
                     "description": "This is a sample task description",
                     "status": "in_progress",
                     "project": {
-                      "id": 3401,
+                      "id": 723,
                       "name": "Sample Project",
-                      "description": "This is a sample project description that meets the minimum length requirement"
+                      "description": "This is a sample project description that meets the minimum length requirement",
+                      "user": {
+                        "id": 667,
+                        "email": "test44@example.com"
+                      },
+                      "tasks": [
+                        {
+                          "id": 478,
+                          "name": "Sample Task",
+                          "description": "This is a sample task description",
+                          "status": "in_progress"
+                        }
+                      ]
                     }
                   }
                 },
@@ -1338,8 +1454,8 @@
                   "status": "success",
                   "message": "User created successfully",
                   "data": {
-                    "user_id": 4793,
-                    "email": "new_user1793121008@example.com",
+                    "user_id": 686,
+                    "email": "new_user1798488339@example.com",
                     "authentication_token": "<legacy-access-token>",
                     "access_token": "<access-token>",
                     "refresh_token": "<refresh-token>",
@@ -1560,8 +1676,8 @@
                   "status": "success",
                   "message": "User profile",
                   "data": {
-                    "user_id": 4799,
-                    "email": "test51@example.com"
+                    "user_id": 692,
+                    "email": "test63@example.com"
                   }
                 },
                 "schema": {
@@ -1647,7 +1763,7 @@
                   "token_type": "Bearer",
                   "expires_in": 3600,
                   "refresh_token": "<refresh-token>",
-                  "created_at": 1793121023
+                  "created_at": 1798488350
                 },
                 "schema": {
                   "type": "object",

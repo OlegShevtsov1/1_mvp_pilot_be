@@ -106,8 +106,9 @@ jobs:
             - Tests: is the changed behaviour covered; were tests weakened, skipped or deleted.
             - Conventions: branch name feature/PILOT-<n>-<slug>, hotfix/PILOT-<n>-<slug> or the factory's
               archon/task-factory-<n>, title
-              "PILOT-<n>: <card title>", exactly one Type: line in the body; if a CHANGELOG.md exists in the
-              repository, a user-visible change without an entry in it.
+              "PILOT-<n>: <card title>" or "PILOT-<n>-<m>: <card title>" (card <m> grown from card <n>), exactly
+              one Type: line in the body; if a CHANGELOG.md exists in the repository, a user-visible change
+              without an entry in it.
             - Public-repo rule: internal host names, internal IP addresses, account IDs or tokens anywhere in the diff.
             - Rails specifics: strong parameters, N+1 queries in changed queries, API changes not reflected in
               swagger/v1/swagger.json (a breaking change without an ADR).

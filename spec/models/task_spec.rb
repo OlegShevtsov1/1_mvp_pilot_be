@@ -59,4 +59,45 @@ RSpec.describe Task, type: :model do
       expect(described_class.statuses).to eq(expected_statuses)
     end
   end
+
+  describe 'creation order' do
+    let(:project) { create(:project) }
+    let(:t0) { Time.zone.parse('2026-01-01 10:00:00') }
+
+    def in_scope = project.tasks.in_creation_order.to_a
+    def sorted(*tasks) = described_class.sort_in_creation_order(tasks)
+
+    context 'when tasks were created at distinct times' do
+      let!(:newest) { create(:task, project: project, created_at: t0 + 2.minutes) }
+      let!(:oldest) { create(:task, project: project, created_at: t0) }
+      let!(:middle) { create(:task, project: project, created_at: t0 + 1.minute) }
+
+      it 'serves them oldest first from the scope and from the sort helper' do
+        expect(in_scope).to eq([ oldest, middle, newest ])
+        expect(sorted(middle, newest, oldest)).to eq([ oldest, middle, newest ])
+      end
+
+      it 'keeps the position of a task after its status, name or description is edited' do
+        oldest.update!(status: 'completed')
+        middle.update!(name: 'Renamed task', description: 'A new description of the task')
+
+        expect(in_scope).to eq([ oldest, middle, newest ])
+        expect(sorted(*[ newest, middle, oldest ].map(&:reload))).to eq([ oldest, middle, newest ])
+      end
+    end
+
+    context 'when two tasks were created at the same moment' do
+      let!(:later) { create(:task, project: project, created_at: t0 + 1.minute) }
+      let!(:tie_low) { create(:task, project: project, created_at: t0) }
+      let!(:tie_high) { create(:task, project: project, created_at: t0) }
+      let!(:earlier) { create(:task, project: project, created_at: t0 - 1.minute) }
+
+      before { tie_low.update!(name: 'Edited tied task') }
+
+      it 'serves them in the order they were recorded, between the earlier and the later tasks' do
+        expect(in_scope).to eq([ earlier, tie_low, tie_high, later ])
+        expect(sorted(later, tie_high, tie_low, earlier)).to eq([ earlier, tie_low, tie_high, later ])
+      end
+    end
+  end
 end

@@ -1,5 +1,8 @@
 module Schemas
   module Tasks
+    CREATION_ORDER_DESCRIPTION = 'Tasks come in creation order, from the oldest to the newest; ' \
+                                 'tasks created at the same moment keep the order in which they were recorded.'
+
     TASK_SCHEMA = {
       type: :object,
       properties: {
@@ -31,6 +34,7 @@ module Schemas
 
     TASKS_COLLECTION_SCHEMA = {
       type: :array,
+      description: CREATION_ORDER_DESCRIPTION,
       items: TASK_SCHEMA
     }.freeze
   end

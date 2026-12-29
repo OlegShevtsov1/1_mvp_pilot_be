@@ -5,7 +5,11 @@ class ProjectSerializer < BaseSerializer
   # take ~1 s (PILOT-414). The fields come from UserSerializer and TaskSerializer, so the nested objects keep their
   # fields (associations excluded, as before).
   attribute(:user) { UserSerializer._attributes.index_with { |key| object.user.read_attribute_for_serialization(key) } }
+  # Sorted here, not by an ordered has_many: the task_status list eager-loads tasks through a join, which drops an
+  # association's order (ADR-0001).
   attribute(:tasks) do
-    object.tasks.map { |task| TaskSerializer._attributes.index_with { |key| task.read_attribute_for_serialization(key) } }
+    Task.sort_in_creation_order(object.tasks).map do |task|
+      TaskSerializer._attributes.index_with { |key| task.read_attribute_for_serialization(key) }
+    end
   end
 end

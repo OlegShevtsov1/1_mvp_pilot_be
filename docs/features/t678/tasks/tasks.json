@@ -1,0 +1,62 @@
+{
+  "slug": "t678",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Serve project tasks oldest first: Task order, task list, project tasks, API description and changelog",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-03",
+        "AC-04",
+        "AC-05",
+        "AC-06",
+        "AC-07",
+        "AC-08",
+        "AC-09",
+        "AC-10",
+        "AC-11"
+      ],
+      "dod": [
+        "Model spec: tasks created at distinct times come back oldest first from the scope and from the sort helper",
+        "Model spec: two tasks with the same created_at come back in id order from both the scope and the sort helper",
+        "Model spec: an edit (status, name, description) does not change the position of a task in either",
+        "Request spec: three tasks come back oldest first, an empty project returns an empty list, another user's project is 404 with no tasks",
+        "Request spec: after a status edit and a name and description edit the list order is unchanged, including on a cached read",
+        "Request spec: a refused invalid status leaves the order unchanged; a new task is last; deleting the middle task keeps the other two in order",
+        "Service spec: Tasks::Index version_signature is v2, so a v1 entry is never read",
+        "Request spec: GET a project returns its edited tasks oldest first",
+        "Request spec: the project list, without a filter and with task_status, shows each project's tasks oldest first and the same set of tasks as before",
+        "Service spec: Projects::Index version_signature is v2",
+        "The rswag specs describe the task list, a single project, the project list and the Project tasks array as oldest to newest",
+        "swagger/v1/swagger.json is regenerated and its diff holds description lines only: no field, operation or status code added, removed or renamed",
+        "bin/swagger_smoke-style contract check and the whole suite pass",
+        "CHANGELOG.md has an entry under [Unreleased]",
+        "Lint and Brakeman clean"
+      ],
+      "files_hint": [
+        "app/models/task.rb",
+        "spec/models/task_spec.rb",
+        "app/services/tasks/index.rb",
+        "spec/requests/api/v1/tasks_spec.rb",
+        "spec/services/tasks/",
+        "app/serializers/project_serializer.rb",
+        "app/services/projects/index.rb",
+        "spec/requests/api/v1/projects_spec.rb",
+        "spec/services/projects/",
+        "spec/schemas/projects.rb",
+        "swagger/v1/swagger.json",
+        "CHANGELOG.md"
+      ],
+      "estimate": "L",
+      "owner": "OlegShevtsov1",
+      "status": "done",
+      "repo": "1_mvp_pilot_be",
+      "trello_card_id": "6b32b91b1f219610a791f456",
+      "trello_card_id_short": 679,
+      "card_number": "PILOT-678-1"
+    }
+  ]
+}
